@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CEE MCQs</title>
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--tx:#1b2333;--mu:#667085;--pr:#3b5bdb;--ok:#2f9e44;--bad:#e03131;--bd:#e2e6ee;--r:14px}
+@media(prefers-color-scheme:dark){:root{--bg:#10141c;--card:#181e2a;--tx:#e8ecf4;--mu:#98a2b3;--pr:#748ffc;--bd:#2a3244}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;display:flex;flex-direction:column}
+header{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:10px;padding:10px 16px;flex-wrap:wrap}
+header h1{font-size:1.25rem;margin:0;cursor:pointer;flex:1}
+button,.btn{font:inherit;border:1px solid var(--bd);background:var(--card);color:var(--tx);padding:9px 14px;border-radius:10px;cursor:pointer;min-height:40px}
+button.pr{background:var(--pr);border-color:var(--pr);color:#fff}button.dg{color:var(--bad)}button:disabled{opacity:.5}
+main{flex:1;width:100%;max-width:960px;margin:0 auto;padding:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:16px}
+.ch{cursor:pointer;transition:transform .15s}.ch:hover{transform:translateY(-3px)}
+.bar{height:8px;background:var(--bd);border-radius:6px;overflow:hidden;margin-top:10px}.bar i{display:block;height:100%;background:var(--pr)}
+.mu{color:var(--mu);font-size:.9rem}
+.opt{display:block;width:100%;text-align:left;margin-top:8px;padding:12px}
+.opt.ok{background:rgba(47,158,68,.15);border-color:var(--ok)}.opt.bad{background:rgba(224,49,49,.13);border-color:var(--bad)}
+.exp{margin-top:10px;padding:10px;border-left:3px solid var(--pr);background:var(--bg);border-radius:6px;font-size:.95rem}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}.top .sp{flex:1}
+.score{font-weight:700}
+input,select,textarea{font:inherit;width:100%;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--card);color:var(--tx);margin:6px 0}
+textarea{min-height:220px;font-family:ui-monospace,monospace;font-size:.85rem}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px;z-index:50}
+.modal .card{width:100%;max-width:380px}
+footer{text-align:center;padding:18px;color:var(--mu);font-size:.9rem;position:relative}
+#mail{background:none;border:0;padding:6px;color:var(--mu);display:inline-flex;vertical-align:middle;text-decoration:none;cursor:pointer}
+#mail:hover{color:var(--pr)}
+#tip{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);background:#222;color:#fff;padding:5px 10px;border-radius:8px;font-size:.8rem;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+#tip.on{opacity:1}
+.hide{display:none!important}
+@media(max-width:600px){main{padding:12px}header{padding:8px 12px}}
+</style>
+</head>
+<body>
+<header>
+  <h1 onclick="go('home')">CEE MCQs</h1>
+  <button id="adminTab" class="hide" onclick="go('admin')">Admin Builder</button>
+  <button id="authBtn" class="pr">Login</button>
+</header>
+<main id="app"></main>
+<footer>
+  <div>Copyright 2026</div>
+  <div id="tip">send me a mail</div>
+  <a id="mail" href="mailto:kafleaagam@gmail.com?subject=from%20cee%20mcq" aria-label="send me a mail">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+  </a>
+</footer>
+<script src="data.js"></script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,signInWithPopup,GoogleAuthProvider,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,getDocs,doc,setDoc,deleteDoc,writeBatch,getDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const ADMIN_UID="GSgGBUlq0RaujRYRaR6pYCnJTvA3";
+const app0=initializeApp({apiKey:"AIzaSyAqCRI-TdfSlI9h9BK-JYne41M_eunuBtY",authDomain:"cee-mcqs.firebaseapp.com",projectId:"cee-mcqs",storageBucket:"cee-mcqs.firebasestorage.app",messagingSenderId:"900060096854",appId:"1:900060096854:web:933822517d7c1ac297cef7",measurementId:"G-1BWH4DLPGQ"});
+const auth=getAuth(app0),db=getFirestore(app0);
+const $=s=>document.querySelector(s),app=$("#app");
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const STATIC=window.STATIC_DATA||{chapters:[]};
+let user=null,isAdmin=false,chapters=[],progress={},qCache={},view="home",curCh=null,usingStatic=false;
+
+/* ---------- data ---------- */
+async function loadChapters(){
+  try{
+    const s=await getDocs(collection(db,"chapters"));
+    chapters=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.order??0)-(b.order??0));
+    usingStatic=false;
+    if(!chapters.length)throw 0;
+  }catch(e){chapters=STATIC.chapters.map(c=>({id:c.id,title:c.title,count:c.questions.length,order:c.order||0}));usingStatic=true}
+}
+async function loadQuestions(id){
+  if(qCache[id])return qCache[id];
+  let qs=[];
+  try{
+    const s=await getDocs(collection(db,"chapters",id,"questions"));
+    qs=s.docs.map(d=>({id:d.id,...d.data()}));
+  }catch(e){}
+  if(!qs.length){const sc=STATIC.chapters.find(c=>c.id===id);if(sc)qs=sc.questions}
+  qs.sort((a,b)=>(a.order??0)-(b.order??0));
+  return qCache[id]=qs;
+}
+async function loadProgress(){
+  progress={};
+  if(!user)return;
+  try{(await getDocs(collection(db,"users",user.uid,"progress"))).forEach(d=>progress[d.id]=d.data())}catch(e){}
+}
+const hash=s=>{let h=5381;for(const c of s)h=((h<<5)+h+c.charCodeAt(0))>>>0;return"q"+h.toString(36)};
+
+/* ---------- routing / views ---------- */
+window.go=async(v,id)=>{view=v;curCh=id||null;await render()};
+async function render(){
+  $("#adminTab").classList.toggle("hide",!isAdmin);
+  $("#authBtn").textContent=user?"Logout":"Login";
+  if(view==="home")return home();
+  if(view==="chapter")return chapterView();
+  if(view==="admin"&&isAdmin)return adminView();
+  view="home";home();
+}
+function home(){
+  app.innerHTML=`<div class="top"><h2 style="margin:0">Chapters</h2></div>
+  ${user?"":`<p class="mu">Sign in with Google to save your progress across devices.</p>`}
+  ${usingStatic?`<p class="mu">Showing offline copy of the content.</p>`:""}
+  <div class="grid">${chapters.map(c=>{
+    const p=progress[c.id],pc=p?.percent||0;
+    return `<div class="card ch" onclick="go('chapter','${esc(c.id)}')"><h3 style="margin:0 0 6px">${esc(c.title)}</h3>
+    <div class="mu">${c.count||0} questions${p?` · ${pc}% done`:""}</div><div class="bar"><i style="width:${pc}%"></i></div></div>`}).join("")||`<p class="mu">No chapters yet.</p>`}</div>`;
+}
+async function chapterView(){
+  const c=chapters.find(x=>x.id===curCh);if(!c)return go("home");
+  app.innerHTML=`<p class="mu">Loading…</p>`;
+  const qs=await loadQuestions(c.id);
+  const ans={...(progress[c.id]?.answers||{})};
+  const draw=()=>{
+    const done=qs.filter(q=>ans[q.id]!==undefined).length,score=qs.filter(q=>ans[q.id]===q.answer).length;
+    const pc=qs.length?Math.round(done/qs.length*100):0;
+    app.innerHTML=`<div class="top"><button onclick="go('home')">← Back</button><h2 style="margin:0">${esc(c.title)}</h2><span class="sp"></span>
+      <span class="score">Score: ${score}/${done} · ${pc}% complete</span>
+      <button class="dg" id="rst" ${done?"":"disabled"}>Reset Progress</button></div>
+      <div class="bar" style="margin-bottom:14px"><i style="width:${pc}%"></i></div>
+      ${user?"":`<p class="mu">Login to save your progress.</p>`}
+      ${qs.map((q,n)=>{const a=ans[q.id];return `<div class="card" style="margin-bottom:14px"><b>${n+1}. ${esc(q.q)}</b>
+        ${q.options.map((o,i)=>`<button class="opt ${a===undefined?"":i===q.answer?"ok":i===a?"bad":""}" data-q="${q.id}" data-i="${i}" ${a!==undefined?"disabled":""}>${String.fromCharCode(65+i)}. ${esc(o)}</button>`).join("")}
+        ${a!==undefined?`<div class="exp"><b>${a===q.answer?"Correct!":"Wrong — answer: "+String.fromCharCode(65+q.answer)}</b>${q.explanation?"<br>"+esc(q.explanation):""}</div>`:""}</div>`}).join("")||`<p class="mu">No questions yet.</p>`}`;
+    app.querySelectorAll(".opt").forEach(b=>b.onclick=async()=>{
+      ans[b.dataset.q]=+b.dataset.i;await save();draw()});
+    $("#rst").onclick=async()=>{
+      if(!confirm("Reset progress for this chapter only?"))return;
+      Object.keys(ans).forEach(k=>delete ans[k]);delete progress[c.id];
+      if(user)try{await deleteDoc(doc(db,"users",user.uid,"progress",c.id))}catch(e){alert("Could not reset: "+e.message)}
+      draw();
+    };
+  };
+  const save=async()=>{
+    const done=qs.filter(q=>ans[q.id]!==undefined).length,score=qs.filter(q=>ans[q.id]===q.answer).length;
+    progress[c.id]={answers:{...ans},answered:done,score,total:qs.length,percent:qs.length?Math.round(done/qs.length*100):0};
+    if(user)try{await setDoc(doc(db,"users",user.uid,"progress",c.id),{...progress[c.id],updatedAt:Date.now()})}catch(e){console.error(e)}
+  };
+  draw();
+}
+
+/* ---------- admin ---------- */
+function parseQuestions(src){
+  src=src.trim();const out=[];
+  if(/^[\[{]/.test(src)){
+    let j=JSON.parse(src);if(!Array.isArray(j))j=j.questions||[j];
+    j.forEach(o=>{
+      let a=typeof o.answer==="number"?o.answer:String(o.answer).trim().toUpperCase().charCodeAt(0)-65;
+      out.push({q:String(o.q||o.question||"").trim(),options:(o.options||[]).map(String),answer:a,explanation:String(o.explanation||"")});
+    });
+  }else{
+    const d=new DOMParser().parseFromString(src,"text/html");
+    d.querySelectorAll(".mcq").forEach(el=>{
+      const lis=[...el.querySelectorAll(".options li")];
+      const key=(el.dataset.answer||"").trim().toUpperCase();
+      const a=lis.findIndex((li,i)=>(li.dataset.key||String.fromCharCode(65+i)).toUpperCase()===key);
+      out.push({q:(el.querySelector(".q")?.textContent||"").trim(),options:lis.map(l=>l.textContent.trim()),answer:a,
+        explanation:(el.querySelector(".explanation")?.textContent||"").trim()});
+    });
+  }
+  const bad=out.findIndex(x=>!x.q||x.options.length<2||x.answer<0||x.answer>=x.options.length);
+  if(bad>=0)throw new Error("Question #"+(bad+1)+" is invalid (missing text, <2 options, or answer not matching an option).");
+  return out;
+}
+const slug=s=>s.toLowerCase().trim().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function adminView(){
+  app.innerHTML=`<div class="card"><h2 style="margin-top:0">Admin Builder</h2>
+    <label class="mu">Existing chapter</label>
+    <select id="chSel"><option value="">— create new below —</option>${chapters.map(c=>`<option value="${esc(c.id)}">${esc(c.title)} (${c.count||0})</option>`).join("")}</select>
+    <label class="mu">New chapter title</label><input id="chNew" placeholder="e.g. Physics">
+    <label class="mu">Upload HTML / JSON file</label><input type="file" id="file" accept=".html,.htm,.json,.txt">
+    <label class="mu">…or paste HTML question blocks / JSON</label><textarea id="src" placeholder='<div class="mcq" data-answer="B">…'></textarea>
+    <label class="mu"><input type="checkbox" id="rep" style="width:auto"> Replace existing questions in this chapter (otherwise append, duplicates skipped)</label>
+    <div class="top" style="margin-top:10px"><button id="prev">Preview parse</button><button class="pr" id="saveQ">Save to Firestore</button></div>
+    <p id="msg" class="mu"></p></div>
+    <div class="card" style="margin-top:14px"><h3 style="margin-top:0">Export</h3>
+    <p class="mu">Bundles index.html, data.js (all chapters &amp; MCQs from Firestore), firestore.rules and README into a .zip for GitHub.</p>
+    <button class="pr" id="exp">Export Full Codebase</button><p id="msg2" class="mu"></p></div>`;
+  const msg=t=>$("#msg").textContent=t;
+  $("#file").onchange=async e=>{const f=e.target.files[0];if(f)$("#src").value=await f.text()};
+  $("#prev").onclick=()=>{try{msg("Parsed "+parseQuestions($("#src").value).length+" valid questions.")}catch(e){msg("Error: "+e.message)}};
+  $("#saveQ").onclick=async()=>{
+    try{
+      const title=$("#chNew").value.trim();let id=$("#chSel").value;
+      if(title)id=slug(title);else if(id)var t2=chapters.find(c=>c.id===id)?.title;
+      if(!id)return msg("Select or create a chapter first.");
+      const qs=parseQuestions($("#src").value);if(!qs.length)return msg("No questions found.");
+      msg("Saving…");
+      const old=await getDocs(collection(db,"chapters",id,"questions"));
+      const have=new Set(old.docs.map(d=>d.id));
+      let start=$("#rep").checked?0:old.size;
+      const batch=writeBatch(db);
+      if($("#rep").checked)old.docs.forEach(d=>batch.delete(d.ref));
+      let added=0;
+      qs.forEach(q=>{const qid=hash(q.q);if(!$("#rep").checked&&have.has(qid))return;
+        batch.set(doc(db,"chapters",id,"questions",qid),{...q,order:start+added});added++});
+      const total=($("#rep").checked?0:old.size)+added;
+      const ex=chapters.find(c=>c.id===id);
+      batch.set(doc(db,"chapters",id),{title:title||t2||id,count:total,order:ex?.order??chapters.length},{merge:true});
+      await batch.commit();
+      delete qCache[id];await loadChapters();adminView();
+      $("#msg").textContent=`Saved ${added} question(s). Chapter now has ${total}.`;
+    }catch(e){msg("Error: "+e.message)}
+  };
+  $("#exp").onclick=exportZip;
+}
+async function exportZip(){
+  const m=$("#msg2");m.textContent="Preparing…";
+  try{
+    if(!window.JSZip)await new Promise((r,j)=>{const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js";s.onload=r;s.onerror=j;document.head.appendChild(s)});
+    const data={chapters:[]};
+    const cs=await getDocs(collection(db,"chapters"));
+    for(const c of cs.docs){
+      const qs=(await getDocs(collection(db,"chapters",c.id,"questions"))).docs.map(d=>d.data()).sort((a,b)=>(a.order??0)-(b.order??0));
+      data.chapters.push({id:c.id,title:c.data().title,order:c.data().order??0,questions:qs});
+    }
+    data.chapters.sort((a,b)=>a.order-b.order);
+    let idx;
+    try{idx=await (await fetch("index.html",{cache:"no-store"})).text()}catch(e){idx=null}
+    if(!idx||!/CEE MCQs/.test(idx))throw new Error("Could not read index.html. Host the site over http(s) (e.g. GitHub Pages or a local server) and try again.");
+    const z=new JSZip();
+    z.file("index.html",idx);
+    z.file("data.js","/* Auto-generated fallback data — "+new Date().toISOString()+" */\nwindow.STATIC_DATA="+JSON.stringify(data,null,1)+";\n");
+    let rules="",readme="";
+    try{rules=await (await fetch("firestore.rules")).text()}catch(e){}
+    try{readme=await (await fetch("README.md")).text()}catch(e){}
+    if(rules)z.file("firestore.rules",rules);
+    if(readme)z.file("README.md",readme);
+    const blob=await z.generateAsync({type:"blob"});
+    const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="cee-mcqs-site.zip";a.click();
+    m.textContent=`Exported ${data.chapters.length} chapters.`;
+  }catch(e){m.textContent="Error: "+e.message}
+}
+
+/* ---------- auth ---------- */
+function loginModal(){
+  const d=document.createElement("div");d.className="modal";
+  d.innerHTML=`<div class="card"><h3 style="margin-top:0">Login</h3>
+    <button class="pr" id="g" style="width:100%">Continue with Google</button>
+    <p class="mu" style="text-align:center">— Admin —</p>
+    <input id="em" type="email" placeholder="Admin email" autocomplete="username"><input id="pw" type="password" placeholder="Password" autocomplete="current-password">
+    <button id="ep" style="width:100%">Admin Login</button><p id="er" class="mu" style="color:var(--bad)"></p>
+    <button id="cl" style="width:100%">Close</button></div>`;
+  document.body.appendChild(d);
+  const done=()=>d.remove(),err=e=>d.querySelector("#er").textContent=e.message;
+  d.querySelector("#g").onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).then(done).catch(err);
+  d.querySelector("#ep").onclick=()=>signInWithEmailAndPassword(auth,d.querySelector("#em").value,d.querySelector("#pw").value).then(done).catch(err);
+  d.querySelector("#cl").onclick=done;
+}
+$("#authBtn").onclick=()=>user?signOut(auth):loginModal();
+onAuthStateChanged(auth,async u=>{
+  user=u;isAdmin=!!u&&u.uid===ADMIN_UID;
+  await loadProgress();render();
+});
+
+/* ---------- footer mail icon ---------- */
+const mail=$("#mail"),tip=$("#tip");let tt;
+const isDesk=()=>innerWidth>=1024||matchMedia("(hover:hover) and (pointer:fine)").matches;
+const say=t=>{tip.textContent=t;tip.classList.add("on")};
+mail.addEventListener("mouseenter",()=>say("send me a mail"));
+mail.addEventListener("mouseleave",()=>tip.classList.remove("on"));
+mail.addEventListener("click",e=>{
+  if(isDesk()){e.preventDefault();say("not available in pc");clearTimeout(tt);tt=setTimeout(()=>tip.classList.remove("on"),2000)}
+});
+
+await loadChapters();await render();
+</script>
+</body>
+</html>
